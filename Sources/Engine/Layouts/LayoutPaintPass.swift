@@ -5,6 +5,11 @@ import CoreGraphics
 extension LayoutTree {
     @MainActor
     func hitTest(_ id: LayoutID, x: CGFloat, y: CGFloat) -> LayoutHit? {
+        return CommittedGeometry.read({ hitTestBox(id, x: x, y: y) })
+    }
+
+    @MainActor
+    private func hitTestBox(_ id: LayoutID, x: CGFloat, y: CGFloat) -> LayoutHit? {
         var x: CGFloat = x
         var y: CGFloat = y
 
@@ -24,7 +29,7 @@ extension LayoutTree {
             ? childrenIDs(of: id)
             : childrenIDs(of: id).filter({ !isText($0) })
         for child in paintOrder(childIDs).reversed() where reachesChildren {
-            if let hit: LayoutHit = hitTest(child, x: x, y: childY) {
+            if let hit: LayoutHit = hitTestBox(child, x: x, y: childY) {
                 return hit
             }
         }

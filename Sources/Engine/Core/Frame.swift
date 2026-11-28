@@ -1970,7 +1970,7 @@ class Frame {
                     else {
                         return
                     }
-                    let origin: Point = tree.absoluteContentOrigin(layoutID)
+                    let origin: Point = CommittedGeometry.read({ tree.absoluteContentOrigin(layoutID) })
                     child.click(x: x - origin.x, y: clickY - origin.y)
                     return
                 } else if let el = node.element, el.tag == "a", let href = el.attributes["href"]

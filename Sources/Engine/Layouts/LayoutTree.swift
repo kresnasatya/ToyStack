@@ -920,7 +920,7 @@ extension LayoutTree {
     }
 
     func readCGFloat(_ field: LayoutField, at id: LayoutID) -> CGFloat {
-        if isDirty(field, at: id) {
+        if isDirty(field, at: id), !CommittedGeometry.isReading {
             assertionFailure("Read dirty field \(kind(id)).\(field.rawValue)")
         }
         guard isUsed(field, at: id) else {
@@ -943,7 +943,7 @@ extension LayoutTree {
     }
 
     func font(_ id: LayoutID) -> BrowserFont {
-        if isDirty(.font, at: id) {
+        if isDirty(.font, at: id), !CommittedGeometry.isReading {
             assertionFailure("Read dirty field \(kind(id)).font")
         }
         guard isUsed(.font, at: id) else {
@@ -953,7 +953,7 @@ extension LayoutTree {
     }
 
     func inlineContent(_ id: LayoutID) -> UInt64 {
-        if isDirty(.inlineContent, at: id) {
+        if isDirty(.inlineContent, at: id), !CommittedGeometry.isReading {
             assertionFailure("Read dirty field \(kind(id)).inlineContent")
         }
         guard isUsed(.inlineContent, at: id) else {
