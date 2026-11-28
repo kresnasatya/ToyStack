@@ -173,8 +173,17 @@ struct LayoutTree: @unchecked Sendable {
         }
     }
 
+    func readNode<Value>(_ id: LayoutID, _ project: (UnsafePointer<LayoutNode>) -> Value) -> Value {
+        return nodes.withUnsafeBufferPointer({ (buffer: UnsafeBufferPointer<LayoutNode>) -> Value in
+            precondition(id.raw >= 0 && id.raw < buffer.count, "LayoutID is out of range")
+            let node: UnsafePointer<LayoutNode> = buffer.baseAddress! + id.raw
+            precondition(!node.pointee.state.isRemoved, "LayoutID points at a removed node")
+            return project(node)
+        })
+    }
+
     func kind(_ id: LayoutID) -> LayoutKind {
-        return self[node: id].kind
+        return readNode(id, { (node: UnsafePointer<LayoutNode>) -> LayoutKind in node.pointee.kind })
     }
 
     func contains(_ id: LayoutID) -> Bool {
@@ -398,11 +407,15 @@ struct LayoutTree: @unchecked Sendable {
 
     // MARK: - Fields
     func isDirty(_ field: LayoutField, at id: LayoutID) -> Bool {
-        return self[node: id].state.fields.isDirty(field)
+        return readNode(id, { (node: UnsafePointer<LayoutNode>) -> Bool in
+            node.pointee.state.fields.state.isDirty(field)
+        })
     }
 
     func isUsed(_ field: LayoutField, at id: LayoutID) -> Bool {
-        return self[node: id].state.fields.isUsed(field)
+        return readNode(id, { (node: UnsafePointer<LayoutNode>) -> Bool in
+            node.pointee.state.fields.state.isUsed(field)
+        })
     }
 
     mutating func markUsed(_ field: LayoutField, at id: LayoutID) {
@@ -452,32 +465,38 @@ struct LayoutTree: @unchecked Sendable {
     // MARK: - Values
 
     func storedCGFloat(_ field: LayoutField, at id: LayoutID) -> CGFloat {
-        switch field {
-        case .x:
-            return self[node: id].state.fields.geometry.origin.x
-        case .y:
-            return self[node: id].state.fields.geometry.origin.y
-        case .width:
-            return self[node: id].state.fields.geometry.size.width
-        case .height:
-            return self[node: id].state.fields.geometry.size.height
-        case .zoom:
-            return self[node: id].state.fields.geometry.zoom
-        case .ascent:
-            return self[node: id].state.fields.inlineText.ascent
-        case .descent:
-            return self[node: id].state.fields.inlineText.descent
-        default:
-            preconditionFailure("Field \(field.rawValue) is not a CGFloat value")
-        }
+        return readNode(id, { (node: UnsafePointer<LayoutNode>) -> CGFloat in
+            switch field {
+            case .x:
+                return node.pointee.state.fields.geometry.origin.x
+            case .y:
+                return node.pointee.state.fields.geometry.origin.y
+            case .width:
+                return node.pointee.state.fields.geometry.size.width
+            case .height:
+                return node.pointee.state.fields.geometry.size.height
+            case .zoom:
+                return node.pointee.state.fields.geometry.zoom
+            case .ascent:
+                return node.pointee.state.fields.inlineText.ascent
+            case .descent:
+                return node.pointee.state.fields.inlineText.descent
+            default:
+                preconditionFailure("Field \(field.rawValue) is not a CGFloat value")
+            }
+        })
     }
 
     func storedFont(_ id: LayoutID) -> BrowserFont {
-        return self[node: id].state.fields.inlineText.font
+        return readNode(id, { (node: UnsafePointer<LayoutNode>) -> BrowserFont in
+            node.pointee.state.fields.inlineText.font
+        })
     }
 
     func storedInlineContent(_ id: LayoutID) -> UInt64 {
-        return self[node: id].state.fields.inlineText.inlineContent
+        return readNode(id, { (node: UnsafePointer<LayoutNode>) -> UInt64 in
+            node.pointee.state.fields.inlineText.inlineContent
+        })
     }
 
     mutating private func writeCGFloat(_ field: LayoutField, _ value: CGFloat, for id: LayoutID) {
@@ -964,7 +983,7 @@ extension LayoutTree {
 
     subscript(document id: LayoutID) -> DocumentData {
         _read {
-            switch self[node: id].kind {
+            switch kind(id) {
             case .document(let data):
                 yield data
             default:
@@ -982,7 +1001,7 @@ extension LayoutTree {
 
     subscript(block id: LayoutID) -> BlockData {
         _read {
-            switch self[node: id].kind {
+            switch kind(id) {
             case .block(let data):
                 yield data
             default:
@@ -1003,7 +1022,7 @@ extension LayoutTree {
 
     subscript(line id: LayoutID) -> LineData {
         _read {
-            switch self[node: id].kind {
+            switch kind(id) {
             case .line(let data):
                 yield data
             default:
@@ -1022,7 +1041,7 @@ extension LayoutTree {
 
     subscript(text id: LayoutID) -> TextData {
         _read {
-            switch self[node: id].kind {
+            switch kind(id) {
             case .text(let data):
                 yield data
             default:
@@ -1079,7 +1098,7 @@ extension LayoutTree {
 
     subscript(embed id: LayoutID) -> EmbedData {
         _read {
-            switch self[node: id].kind {
+            switch kind(id) {
             case .embed(let data):
                 yield data
             default:
@@ -1098,11 +1117,23 @@ extension LayoutTree {
 
     // MARK: - Structure
 
-    func domID(of id: LayoutID) -> NodeID { return self[node: id].dom }
-    func parentID(of id: LayoutID) -> LayoutID? { return self[node: id].links.parent }
-    func previousID(of id: LayoutID) -> LayoutID? { return self[node: id].links.previous }
-    func childrenIDs(of id: LayoutID) -> [LayoutID] { return self[node: id].links.children }
-    func hasDirtyDescendants(at id: LayoutID) -> Bool { return self[node: id].state.hasDirtyDescendants }
+    func domID(of id: LayoutID) -> NodeID {
+        return readNode(id, { (node: UnsafePointer<LayoutNode>) -> NodeID in node.pointee.dom })
+    }
+    func parentID(of id: LayoutID) -> LayoutID? {
+        return readNode(id, { (node: UnsafePointer<LayoutNode>) -> LayoutID? in node.pointee.links.parent })
+    }
+    func previousID(of id: LayoutID) -> LayoutID? {
+        return readNode(id, { (node: UnsafePointer<LayoutNode>) -> LayoutID? in node.pointee.links.previous })
+    }
+    func childrenIDs(of id: LayoutID) -> [LayoutID] {
+        return readNode(id, { (node: UnsafePointer<LayoutNode>) -> [LayoutID] in node.pointee.links.children })
+    }
+    func hasDirtyDescendants(at id: LayoutID) -> Bool {
+        return readNode(id, { (node: UnsafePointer<LayoutNode>) -> Bool in
+            node.pointee.state.hasDirtyDescendants
+        })
+    }
 
     func isBlock(_ id: LayoutID) -> Bool { if case .block = kind(id) { return true }; return false }
     func isLine(_ id: LayoutID) -> Bool { if case .line = kind(id) { return true }; return false }
