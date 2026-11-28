@@ -235,6 +235,8 @@ class JSRuntime: @unchecked Sendable {
                 guard let self, let frame = self.frame,
                     let id = self.handleToNode[handle], frame.dom.isElement(id)
                 else { return }
+                let ref: DOMRef = frame.dom.ref(id)
+                let replacedSheets: Bool = frame.touchesStylesheets(ref)
                 let doc: DOMTree = HTMLParser(body: "<html><body>\(s)</body></html>").parse()
                 let body: NodeID? = doc.children(of: doc.root).first(where: { doc.tag(of: $0) == "body" })
                 frame.dom.setChildren([], of: id)
@@ -243,11 +245,12 @@ class JSRuntime: @unchecked Sendable {
                         frame.dom.cloneSubtree(doc, child, into: id)
                     }
                 }
-                let ref: DOMRef = frame.dom.ref(id)
                 LayoutInvalidation.childrenChanged(ref)
                 frame.markStructureChanged()
                 frame.runNewScripts(in: ref)
-                frame.reloadStylesheets()
+                if replacedSheets || frame.touchesStylesheets(ref) {
+                    frame.reloadStylesheets()
+                }
                 frame.syncIframes()
                 frame.setNeedsStyle(ref)
             })
@@ -296,7 +299,11 @@ class JSRuntime: @unchecked Sendable {
                 }
                 frame.markStructureChanged()
                 frame.runNewScripts(in: frame.dom.ref(child))
-                frame.reloadStylesheets()
+                if frame.touchesStylesheets(frame.dom.ref(child))
+                    || oldParent.map({ frame.touchesStylesheets(frame.dom.ref($0)) }) == true
+                {
+                    frame.reloadStylesheets()
+                }
                 frame.syncIframes()
                 frame.setNeedsStyleSubtree(frame.dom.ref(child))
             })
@@ -309,10 +316,13 @@ class JSRuntime: @unchecked Sendable {
                     let parent = self.handleToNode[parentHandle],
                     let child = self.handleToNode[childHandle]
                 else { return -1 }
+                let removedSheets: Bool = frame.touchesStylesheets(frame.dom.ref(child))
                 guard frame.dom.remove(child, from: parent) else { return -1 }
                 LayoutInvalidation.childrenChanged(frame.dom.ref(parent))
                 frame.markStructureChanged()
-                frame.reloadStylesheets()
+                if removedSheets {
+                    frame.reloadStylesheets()
+                }
                 frame.syncIframes()
                 frame.setNeedsStyle(frame.dom.ref(parent))
                 return childHandle
@@ -332,6 +342,7 @@ class JSRuntime: @unchecked Sendable {
                 }
 
                 let oldParents: [NodeID] = newChildren.compactMap({ frame.dom.parent(of: $0) })
+                let replacedSheets: Bool = frame.touchesStylesheets(frame.dom.ref(el))
                 frame.dom.setChildren(newChildren, of: el)
 
                 for parent in oldParents where parent != el {
@@ -341,7 +352,11 @@ class JSRuntime: @unchecked Sendable {
                 LayoutInvalidation.childrenChanged(frame.dom.ref(el))
                 frame.markStructureChanged()
                 for child in newChildren { frame.runNewScripts(in: frame.dom.ref(child)) }
-                frame.reloadStylesheets()
+                if replacedSheets || frame.touchesStylesheets(frame.dom.ref(el))
+                    || oldParents.contains(where: { $0 != el && frame.touchesStylesheets(frame.dom.ref($0)) })
+                {
+                    frame.reloadStylesheets()
+                }
                 frame.syncIframes()
                 frame.setNeedsStyle(frame.dom.ref(el))
                 for child in newChildren {
@@ -379,7 +394,11 @@ class JSRuntime: @unchecked Sendable {
                 }
                 frame.markStructureChanged()
                 frame.runNewScripts(in: frame.dom.ref(child))
-                frame.reloadStylesheets()
+                if frame.touchesStylesheets(frame.dom.ref(child))
+                    || oldParent.map({ frame.touchesStylesheets(frame.dom.ref($0)) }) == true
+                {
+                    frame.reloadStylesheets()
+                }
                 frame.syncIframes()
                 frame.setNeedsStyleSubtree(frame.dom.ref(child))
             })

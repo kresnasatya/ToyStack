@@ -783,6 +783,21 @@ class Frame {
         }
     }
 
+    // HTML §4.2.6: a style element's style block is updated when the element becomes
+    // connected or disconnected, or when its children changed steps run. ToyStack reloads
+    // the page's sheets only for DOM edits that reach a style element or a stylesheet link.
+    func touchesStylesheets(_ node: DOMRef) -> Bool {
+        var current: DOMRef? = node
+        while let ancestor = current {
+            if ancestor.element?.tag == "style" { return true }
+            current = ancestor.parent
+        }
+        return treeToList(node).contains(where: { (candidate: DOMRef) -> Bool in
+            guard let el = candidate.element else { return false }
+            return el.tag == "style" || (el.tag == "link" && el.attributes["rel"] == "stylesheet")
+        })
+    }
+
     func reloadStylesheets() {
         setStyleRules(defaultStyleSheet)
         for node in treeToList(nodes) {
