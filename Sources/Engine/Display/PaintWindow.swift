@@ -18,4 +18,8 @@ struct PaintWindow: Equatable, Sendable {
     func intersects(_ ink: InkExtent) -> Bool {
         return ink.bottom >= top && ink.top <= bottom
     }
+
+    func scrolled(by offset: CGFloat) -> PaintWindow {
+        return PaintWindow(top: top + offset, bottom: bottom + offset)
+    }
 }

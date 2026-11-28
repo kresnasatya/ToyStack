@@ -163,6 +163,30 @@ struct PaintCullingTests {
 
         #expect(!colorRects(page.frame.displayList, "green").isEmpty)
     }
+
+    @Test func textScrolledIntoABoxFromBelowTheWindowPaints() throws {
+        let page: LayoutTestPage = scrollBoxPage(
+            content: #"<div id="filler"></div><p>scrolledmarker</p>"#
+        )
+        let box: ElementRef = try #require(page.firstElement(id: "box"))
+        box.scrollOffsetY = 10_000_000
+        page.frame.setNeedsPaint()
+        page.frame.paint()
+
+        #expect(displayTexts(page.frame.displayList).contains("scrolledmarker"))
+    }
+
+    @Test func blockScrolledIntoABoxFromBelowTheWindowPaints() throws {
+        let page: LayoutTestPage = scrollBoxPage(
+            content: #"<div id="filler"></div><div id="row"></div>"#
+        )
+        let box: ElementRef = try #require(page.firstElement(id: "box"))
+        box.scrollOffsetY = 10_000_000
+        page.frame.setNeedsPaint()
+        page.frame.paint()
+
+        #expect(!colorRects(page.frame.displayList, "orange").isEmpty)
+    }
 }
 
 @MainActor
@@ -180,6 +204,20 @@ private func scrolledPage(child: String, rules: String) -> LayoutTestPage {
     page.frame.setNeedsPaint()
     page.frame.paint()
     return page
+}
+
+@MainActor
+private func scrollBoxPage(content: String) -> LayoutTestPage {
+    return LayoutTestPage(
+        html: #"<div id="box">\#(content)</div>"#,
+        rules: """
+            body { display: block; }
+            div, p { display: block; }
+            #box { height: 100px; overflow: scroll; }
+            #filler { height: 5000px; }
+            #row { height: 20px; background-color: orange; }
+            """
+    )
 }
 
 private func colorRects(_ list: [DisplayOp], _ name: String) -> [Rect] {

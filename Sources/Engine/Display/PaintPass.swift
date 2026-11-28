@@ -153,8 +153,12 @@ struct PaintPass {
                 animatedTransform: false
             ).placed(rect: shape.rect)
             ops.append(.beginEffect(scope))
+            var scrolled: PaintSession = session.with(
+                epoch: session.epoch,
+                window: session.window.scrolled(by: block.scrollOffset)
+            )
             for child in paintOrder(visible, frame: frame) {
-                paintNode(child, frame: frame, into: &ops, session: &session)
+                paintNode(child, frame: frame, into: &ops, session: &scrolled)
             }
             ops.append(.endEffect)
             return

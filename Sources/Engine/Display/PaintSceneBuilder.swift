@@ -67,6 +67,10 @@ struct PaintSceneBuilder {
             childIDs.removeAll(where: { tree.isText($0) })
         }
         children.reserveCapacity(childIDs.count)
+        let outerWindow: PaintWindow = window
+        if tree.isBlock(id) {
+            window = window.scrolled(by: tree.blockScrollOffset(id))
+        }
         for child in childIDs {
             if let childIndex: Int = appendNode(
                 tree,
@@ -78,6 +82,7 @@ struct PaintSceneBuilder {
                 children.append(childIndex)
             }
         }
+        window = outerWindow
         nodes[index] = makeNode(tree, id, parent: parent, children: children, boxes: boxes)
         revisions[index] = paintRevision(tree, id, boxes: boxes)
         return index
