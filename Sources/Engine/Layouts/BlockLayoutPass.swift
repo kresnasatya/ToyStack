@@ -1013,11 +1013,6 @@ extension LayoutTree {
         return max(0, paddingValue(id, side) * zoom(id))
     }
 
-    private func paintedPadding(_ id: LayoutID, _ side: StyleProperty) -> CGFloat {
-        guard !hasExtraNodes(id) else { return 0 }
-        return max(0, paddingValue(id, side) * zoom(id))
-    }
-
     func paddingVertical(_ id: LayoutID) -> CGFloat {
         return padding(id, .paddingTop) + padding(id, .paddingBottom)
     }
@@ -1912,13 +1907,18 @@ extension LayoutTree {
     // MARK: - Paint
 
     func blockSelfRect(_ id: LayoutID) -> Rect {
-        let padding: EdgeInsets = EdgeInsets(
-            top: paintedPadding(id, .paddingTop),
-            right: paintedPadding(id, .paddingRight),
-            bottom: paintedPadding(id, .paddingBottom),
-            left: paintedPadding(id, .paddingLeft)
+        guard !hasExtraNodes(id) else { return contentRect(id) }
+        let zoom: CGFloat = zoom(id)
+        let box: BoxStyle = domView(id).style.computed.box
+        let padding: EdgeInsets = box.spacing.padding.scaled(by: zoom)
+        let clamped: EdgeInsets = EdgeInsets(
+            top: max(0, padding.top),
+            right: max(0, padding.right),
+            bottom: max(0, padding.bottom),
+            left: max(0, padding.left)
         )
-        return contentRect(id).outset(by: padding).outset(by: blockBorderWidths(id))
+        let border: EdgeInsets = box.decoration.border.usedWidths.scaled(by: zoom)
+        return contentRect(id).outset(by: clamped).outset(by: border)
     }
 
     func blockPaintCaret(_ id: LayoutID, into items: inout [DisplayOp]) {
