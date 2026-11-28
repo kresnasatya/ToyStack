@@ -1201,7 +1201,7 @@ class Frame {
                 if let value = animation.nextValue() {
                     needsAnotherFrame = true
                     node.style.set(value, for: property)
-                    if property.affectsLayout {
+                    if property.affectsLayout, !layoutInFlight {
                         state.layout.tree.box?.tree.noteStyleChange(node.id, property)
                         state.layout.tree.box?.tree.consumeStyleChanges(for: node.id)
                     }
@@ -1220,7 +1220,7 @@ class Frame {
                             )
                         }
                     } else if property.affectsLayout {
-                        if document?.documentNeedsLayout() == true {
+                        if layoutInFlight || document?.documentNeedsLayout() == true {
                             needsLayoutUpdate = true
                         } else {
                             assertionFailure("Animation for \(property.cssName) did not dirty a layout field")

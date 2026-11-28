@@ -360,6 +360,35 @@ struct AsyncResizeRestartTests {
         Self.expectMatchesFullLayout(page, browser: browser)
     }
 
+    @Test(
+        .enabled(
+            if: ProcessInfo.processInfo.environment["TOYSTACK_BACKGROUND_LAYOUT_TEST"] == "1"
+        )
+    )
+    func animationStartedDuringAPassReachesTheLayout() async throws {
+        let (page, browser): (LayoutTestPage, Browser) = Self.makeAsyncPage(
+            html: "<div></div>" + Self.paragraphs,
+            rules: Self.blockRules + " div { display: block; width: 100px; height: 20px; }"
+        )
+        let box: ElementRef = try #require(page.firstElement(tag: "div"))
+        try Self.startPass(page, width: 400)
+        page.frame.addAnimation(PixelAnimation(
+            animatedProperty: .width,
+            oldValue: 100,
+            newValue: 200,
+            timing: FrameTiming(totalFrames: 2, easing: .linear)
+        ), to: box.ref)
+        for _ in 0..<3 {
+            page.frame.runAnimationFrame()
+        }
+        try #require(page.frame.isLayoutInFlight)
+        try await Self.settle(page)
+
+        let id: LayoutID = try #require(box.ref.layoutID)
+        #expect(page.tree.width(id) == 200, "the animation step taken during the pass did not reach the layout")
+        Self.expectMatchesFullLayout(page, browser: browser)
+    }
+
     // MARK: - Helpers
 
     private static let paragraphs: String = (0..<40).map { index in
