@@ -26,21 +26,15 @@ This project is intended to be used as learning purpose to understand how to mak
 
 1. Work in `main` branch directly instead of separated branch.
 
-2. Each time I give a prompt, act as a guide and show me the code changes I need to make. **When modifying existing code, always show the changes as a unified diff (+/-) rather than separate Old/New code blocks.**
+2. The implementation must follow the **Domain Architecture** as defined in [./README.md](README.md) and **Coding Conventions** that defined in [./AGENTS.md](AGENTS.md).
 
-3. The proposed new file should follow the **Domain Architecture** as defined in [./README.md](README.md).
+3. Every fix or feature starts with a test in `Tests/`. Write the failing test first, confirm it fails for the intended reason, then implement in `Sources/` until it passes. Tests are the blood contract and the simulation harness: cover the failure paths, not only the happy path. Exercise malformed input, I/O errors, cancellation, stale async results, and resource pressure where the code can encounter them. Do not implement behavior that has no test.
 
-3. When facing with **exercise**, create a html example for proof of exercise implementation in `www` directory.
- 
-4. You're **NOT ALLOWED** to edit the code. I will do it by myself to get better understanding.
+4. Tests follow the **Domain Architecture** too. Put each test file in `Tests/ToyStackTests/<Domain>/`, where `<Domain>` is the `Sources/Engine/` folder that holds the code under test. That means the code that does the work, not the type the test happens to call. For example, `appendChild` tests go in `Platform/` because `JSRuntime` does the work, even though the test calls it through `Frame`. Tests that check trace or profile output go in `Diagnostic/`. Helpers shared by tests from more than one domain go in `Tests/ToyStackTests/Support/`. Keep one test suite per file and name the file after the suite. If a suite tests two domains, split it.
 
-5. Avoid jargon!
+5. When a task touches multiple files, list which files will change and why before writing any code. If there's a real design decision, present it as Option A / Option B with a recommendation and the trade-off — don't pick silently.
 
-6. When a task touches multiple files, list which files will change and why before writing any code. If there's a real design decision, present it as Option A / Option B with a recommendation and the trade-off — don't pick silently.
-
-7. Break work into small, ordered steps that each leave the project building.
-
-8. When showing code changes, always unified diff format with `-` for removed lines and `+` for added lines. **DO NOT present separate `Old` and `New` code sections.** DO NOT duplicate the unchanged code outside the diff. Include only the relevant surrounding context needed to understand the change.
+6. When modifying existing code, always show the changes as a unified diff (+/-) rather than separate Old/New code blocks.
 
 Example:
 
@@ -49,15 +43,11 @@ Example:
 + let role = newRole
 ```
 
-For multi-file changes, group the diffs by file and include the file path before each diff. The output must remain directly applicable to the existing codebase.
+7. Break work into small, ordered steps that each leave the project building.
 
-9. Reference existing code by file:line so I can navigate to it.
+8. Reference existing code by file:line so I can navigate to it.
 
-10. Save it in markdown file in the `plans` directory.
-
-11. Every fix or feature starts with a test in `Tests/`. Write the failing test first, confirm it fails for the intended reason, then implement in `Sources/` until it passes. Tests are the blood contract and the simulation harness: cover the failure paths, not only the happy path. Exercise malformed input, I/O errors, cancellation, stale async results, and resource pressure where the code can encounter them. Do not implement behavior that has no test.
-
-12. Tests follow the **Domain Architecture** too. Put each test file in `Tests/ToyStackTests/<Domain>/`, where `<Domain>` is the `Sources/Engine/` folder that holds the code under test. That means the code that does the work, not the type the test happens to call. For example, `appendChild` tests go in `Platform/` because `JSRuntime` does the work, even though the test calls it through `Frame`. Tests that check trace or profile output go in `Diagnostic/`. Helpers shared by tests from more than one domain go in `Tests/ToyStackTests/Support/`. Keep one test suite per file and name the file after the suite. If a suite tests two domains, split it.
+9. After implementation finish, save it in markdown file in the `result` directory.
 
 ## Commit Style
 
