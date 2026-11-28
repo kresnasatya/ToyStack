@@ -135,13 +135,12 @@ struct PaintPass {
             // CSS Overflow 3 §2.3: the scrollport coincides with the padding box,
             // so content scrolls inside the border, never over it.
             let box: Rect = node.geometry.paddingBox
-            let visibleTop: CGFloat = box.top + block.scrollOffset
-            let visibleBottom: CGFloat = visibleTop + (box.bottom - box.top)
+            let scrollport: PaintWindow = .scrollport(box, offset: block.scrollOffset)
             var visible: [Int] = []
             for child in node.links.children {
                 let childBox: Rect = scene.frames[frame].nodes[child].geometry.rect
-                if childBox.bottom < visibleTop { continue }
-                if childBox.top > visibleBottom { break }
+                if childBox.top > scrollport.bottom { break }
+                guard scrollport.intersects(childBox) else { continue }
                 visible.append(child)
             }
             let radii: CornerRadii = node.surface.style.box.decoration.border.radii

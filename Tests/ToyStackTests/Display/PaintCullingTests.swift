@@ -187,6 +187,25 @@ struct PaintCullingTests {
 
         #expect(!colorRects(page.frame.displayList, "orange").isEmpty)
     }
+
+    @Test func rowsOutsideAScrollBoxAreLeftOutOfTheScene() throws {
+        let rows: String = (0..<60).map({ "<p>row \($0)</p>" }).joined()
+        let page: LayoutTestPage = scrollBoxPage(content: rows + #"<p id="last">last</p>"#)
+        let last: ElementRef = try #require(page.firstElement(id: "last"))
+        let tree: LayoutTree = page.tree
+
+        var builder: PaintSceneBuilder = PaintSceneBuilder()
+        let index: Int = builder.build(
+            root: tree.rootID,
+            tree: tree,
+            frame: page.frame,
+            window: PaintWindow(top: -1200, bottom: 1800)
+        )
+        let built: [NodeID] = builder.sink.scenes[index].nodes.map({ $0.links.dom })
+
+        #expect(!built.contains(last.id), "a row below the scrollport was built into the scene")
+        #expect(built.count < 60, "the scene grew with every row in the box")
+    }
 }
 
 @MainActor

@@ -68,10 +68,12 @@ struct PaintSceneBuilder {
         }
         children.reserveCapacity(childIDs.count)
         let outerWindow: PaintWindow = window
+        let scrollport: PaintWindow? = scrollport(tree, id)
         if tree.isBlock(id) {
             window = window.scrolled(by: tree.blockScrollOffset(id))
         }
         for child in childIDs {
+            if let scrollport, !scrollport.intersects(tree.selfRect(child)) { continue }
             if let childIndex: Int = appendNode(
                 tree,
                 child,
@@ -86,6 +88,14 @@ struct PaintSceneBuilder {
         nodes[index] = makeNode(tree, id, parent: parent, children: children, boxes: boxes)
         revisions[index] = paintRevision(tree, id, boxes: boxes)
         return index
+    }
+
+    private func scrollport(_ tree: LayoutTree, _ id: LayoutID) -> PaintWindow? {
+        guard tree.isBlock(id), tree.domRef(id).style.computed.layout.overflow == .scroll else {
+            return nil
+        }
+        let paddingBox: Rect = tree.selfRect(id).inset(by: tree.borderWidths(id))
+        return .scrollport(paddingBox, offset: tree.blockScrollOffset(id))
     }
 
     private func paintRevision(
