@@ -640,9 +640,11 @@ class Frame {
         guard let tab else { return }
 
         var live: Set<NodeID> = []
-        for node in treeToList(nodes) {
-            guard let iframe = node.element, iframe.tag == "iframe" else { continue }
-            guard let src = iframe.attributes["src"] else {
+        var pending: [(iframe: ElementRef, documentURL: WebURL, source: String)] = []
+        for id in dom.side.embeds.iframes {
+            profiler.count("iframes.examined")
+            guard dom.isInclusiveAncestor(dom.root, of: id), let iframe: ElementRef = dom.ref(id).element else { continue }
+            guard let src: String = iframe.attributes["src"] else {
                 unloadIframe(iframe)
                 continue
             }
@@ -652,13 +654,22 @@ class Frame {
                 unloadIframe(iframe)
                 continue
             }
-            live.insert(iframe.id)
+            live.insert(id)
             if iframe.frame != nil, iframe.frameSource != src {
                 unloadIframe(iframe)
             }
             if iframe.frame == nil {
-                loadIframe(iframe, documentURL: documentURL, source: src)
+                pending.append((iframe: iframe, documentURL: documentURL, source: src))
             }
+        }
+
+        if pending.count > 1 {
+            pending.sort(by: {
+                dom.treeIndexPath(of: $0.iframe.id).lexicographicallyPrecedes(dom.treeIndexPath(of: $1.iframe.id))
+            })
+        }
+        for load in pending {
+            loadIframe(load.iframe, documentURL: load.documentURL, source: load.source)
         }
 
         let children: [Frame] = tab.allFrames.filter({ $0.links.parent == links.id })

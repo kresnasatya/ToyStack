@@ -406,6 +406,17 @@ Two exceptions keep blocks in the scene, because a transform moves painting afte
 layout. Ancestors of a transformed node always stay, and while any animation runs
 no block is left out. So `paint.scene.nodes` tracks the window, not the page.
 
+### Profiler counts outside a window
+
+These are recorded on the main thread wherever their caller runs, and no
+`profile.*` window contains every call. A trace shows them only when the call
+happens inside a window; tests read them with `profiler.reset()` before the call
+and `profiler.snapshot()` after it.
+
+| Metric | Kind | Meaning |
+|---|---|---|
+| `iframes.examined` | count | `<iframe>` elements `Frame.syncIframes` checked; it reads the DOM's iframe list, so other nodes never count |
+
 ### Spans outside `profile.*`
 
 | Span | Where | Use |

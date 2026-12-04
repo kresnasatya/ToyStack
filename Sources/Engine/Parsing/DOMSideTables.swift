@@ -42,12 +42,14 @@ extension ImageTable {
 struct EmbedTable {
     var frames: [NodeID: FrameID]
     var frameSources: [NodeID: String]
+    var iframes: [NodeID]
 }
 
 extension EmbedTable {
     init() {
         self.frames = [:]
         self.frameSources = [:]
+        self.iframes = []
     }
 }
 

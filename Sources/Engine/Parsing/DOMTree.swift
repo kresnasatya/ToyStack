@@ -139,15 +139,30 @@ final class DOMTree {
         return false
     }
 
+    func treeIndexPath(of id: NodeID) -> [Int] {
+        var path: [Int] = []
+        var current: NodeID = id
+        while let parent: NodeID = parent(of: current) {
+            path.append(children(of: parent).firstIndex(of: current) ?? 0)
+            current = parent
+        }
+        path.reverse()
+        return path
+    }
+
     // MARK: - Create
 
     func createElement(tag: String, attributes: [String: String]) -> NodeID {
-        return allocate(
+        let id: NodeID = allocate(
             DOMNode(
                 kind: .element(ElementData(tag: tag, attributes: attributes, isChecked: false)),
                 base: DOMBase()
             )
         )
+        if tag == "iframe" {
+            side.embeds.iframes.append(id)
+        }
+        return id
     }
 
     func createText(_ text: String) -> NodeID {
