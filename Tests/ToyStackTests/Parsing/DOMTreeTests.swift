@@ -144,6 +144,44 @@ struct DOMTreeTests {
         #expect(dom.parent(of: text) == body)
     }
 
+    // MARK: - Mutation in place
+
+    @Test func appendingChildKeepsSiblingsInTheirBuffer() {
+        let dom: DOMTree = DOMTree()
+        let parent: NodeID = dom.createElement(tag: "body", attributes: [:])
+        dom.append(dom.createText("first"), to: parent)
+        while dom.children(of: parent).count == dom.children(of: parent).capacity {
+            dom.append(dom.createText("filler"), to: parent)
+        }
+        let before: Int = childBufferAddress(dom, parent)
+        dom.append(dom.createText("next"), to: parent)
+        #expect(childBufferAddress(dom, parent) == before)
+    }
+
+    @Test func mutationStampsChangeRevision() {
+        let dom: DOMTree = DOMTree()
+        let el: NodeID = dom.createElement(tag: "p", attributes: [:])
+        let created: UInt64 = dom.changeRevision(of: el)
+        dom.setAttribute("class", "row", of: el)
+        #expect(dom.changeRevision(of: el) > created)
+        #expect(dom.changeRevision(of: el) == dom.revision)
+        #expect(dom.attribute("class", of: el) == "row")
+    }
+
+    @Test func mutatingMissingNodeChangesNothing() {
+        let dom: DOMTree = DOMTree()
+        let missing: NodeID = NodeID(raw: 999)
+        let revision: UInt64 = dom.revision
+        dom.setText("ghost", of: missing)
+        dom.setFlag(\.isHovered, true, of: missing)
+        #expect(dom.revision == revision)
+        #expect(dom.node(missing) == nil)
+    }
+
+    private func childBufferAddress(_ dom: DOMTree, _ parent: NodeID) -> Int {
+        return dom.children(of: parent).withUnsafeBufferPointer({ Int(bitPattern: $0.baseAddress) })
+    }
+
     // MARK: - Style and isFocused Mutation
 
     @Test func styleCanBeSet() {

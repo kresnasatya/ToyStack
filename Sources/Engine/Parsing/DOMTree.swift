@@ -341,9 +341,8 @@ final class DOMTree {
     // MARK: - Mutation helper
 
     private func mutate(_ id: NodeID, _ body: (inout DOMNode) -> Void) {
-        guard id.raw < nodes.count, var node: DOMNode = nodes[Int(id.raw)] else { return }
-        body(&node)
-        nodes[Int(id.raw)] = node
+        guard id.raw < nodes.count, nodes[Int(id.raw)] != nil else { return }
+        body(&nodes[Int(id.raw)]!)
         revision += 1
         lookup.changedAt[Int(id.raw)] = revision
     }
