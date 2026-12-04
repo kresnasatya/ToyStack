@@ -6,7 +6,12 @@ This is a project to build a toy browser engine with Swift programming language.
 
 - Functions, methods, and initializers take at most four parameters by default. More than four requires either splitting the function or groupping parameters that form one named concept with a clear invariant.
 - Do NOT create a catch-all `Context` or `Parameters` struct only to satisfy the count.
-- Each struct has at most four instance stored properties. Group by cohesion, not by count; computed properties and static constants do not count.
+- Each struct or class has at most four instance stored properties by default. Group by cohesion, not by count; computed properties and static constants do not count.
+- More than four is allowed only when the fields form one record whose shape is fixed elsewhere, and the type names that source:
+  1. A record defined by a published spec, cited by section (e.g. the cookie fields of `RFC 6265 §5.3`).
+  2. A set of parallel columns indexed by the same ID (data-oriented storage such as tree link columns).
+- Never split such a record into groups that have no name of their own in the domain.
+- Existing types that break the stored property limit are cleaned up only while their file is already being changed for other work. Never refactor them all at once only to satisfy the limit.
 - Always put explicit type information to make Swift compiler fast to compile. Reference: https://developer.apple.com/documentation/xcode/improving-build-efficiency-with-good-coding-practices#Provide-the-Swift-compiler-with-explicit-type-information
 - One concept per file. Name each file after the main type it holds, don't leave a type inside a file named after something else (e.g. `BrowserFont` lives in `BrowserFont.swift`).
 - When a file grows several unrelated types, split each into its own file. A type belongs where its name says its belong, NOT where it happened to be first written.
