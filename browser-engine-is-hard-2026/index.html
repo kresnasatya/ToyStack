@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+
+		<title>Build Browser Engine With AI Is Harder Than You Think — IDSW 2026</title>
+
+		<link rel="stylesheet" href="dist/reset.css" />
+		<link rel="stylesheet" href="dist/reveal.css" />
+		<link rel="stylesheet" href="dist/theme/white.css" />
+		<link rel="stylesheet" href="dist/plugin/highlight/monokai.css" />
+		<link rel="stylesheet" href="assets/deck.css" />
+	</head>
+	<body>
+		<div class="reveal">
+			<div class="slides">
+				<!-- Slides live in slides/*.md. Inside each file, "---" on its own line starts a new slide. -->
+				<section data-markdown="slides/01-opening.md"></section>
+				<section data-markdown="slides/02-browsers.md"></section>
+				<section data-markdown="slides/03-rendering-engine.md"></section>
+				<section data-markdown="slides/04-journey.md"></section>
+				<section data-markdown="slides/05-scrolling.md"></section>
+				<section data-markdown="slides/06-resize.md"></section>
+				<section data-markdown="slides/07-paradigm.md"></section>
+				<section data-markdown="slides/08-closing.md"></section>
+			</div>
+		</div>
+
+		<script src="dist/reveal.js"></script>
+		<script src="dist/plugin/notes.js"></script>
+		<script src="dist/plugin/highlight.js"></script>
+		<script src="dist/plugin/markdown.js"></script>
+
+		<!-- Interactive diagrams (Shadow-DOM web components) -->
+		<script src="assets/diagrams/bad-scroll-pipeline.js"></script>
+		<script src="assets/diagrams/tile-pipeline.js"></script>
+		<script src="assets/diagrams/bad-resize-pipeline.js"></script>
+		<script src="assets/diagrams/invalidations-list.js"></script>
+		<script src="assets/diagrams/resize-fixes.js"></script>
+		<script src="assets/diagrams/good-resize-pipeline.js"></script>
+		<script src="assets/diagrams/enhanced-resize-pipeline.js"></script>
+		<script src="assets/diagrams/bytes-to-pixels.js"></script>
+		<script>
+			// Each diagram step after the first becomes an empty Reveal fragment inside the
+			// component (invisible: it renders in Shadow DOM). → / Space walk the steps, and
+			// the deck moves to the next slide after the last step.
+			const DIAGRAMS = {
+				'bad-scroll-pipeline': window.ScrollPipeline,
+				'tile-pipeline': window.TilePipeline,
+				'bad-resize-pipeline': window.ResizePipeline,
+				'invalidations-list': window.InvalidationsList,
+				'resize-fixes': window.ResizeFixes,
+				'good-resize-pipeline': window.GoodResizePipeline,
+				'enhanced-resize-pipeline': window.EnhancedResizePipeline,
+				'bytes-to-pixels': window.BytesToPixels,
+			};
+			// Runs as a plugin listed after RevealMarkdown: plugins start one after another,
+			// so by now the markdown files are loaded and the diagram elements exist.
+			const DiagramFragments = {
+				id: 'diagram-fragments',
+				init() {
+					for (const tag of Object.keys(DIAGRAMS)) {
+						document.querySelectorAll(tag).forEach((el) => {
+							for (let i = 1; i < el.length; i++) {
+								const f = document.createElement('span');
+								f.className = 'fragment';
+								el.appendChild(f);
+							}
+						});
+					}
+				},
+			};
+
+			// Slide images arrive with the markdown, after the window's load event, so Reveal
+			// doesn't re-center the slide once they load (Safari shows it pushed down).
+			// Re-run the layout whenever an image inside the slides finishes loading.
+			document.querySelector('.reveal .slides').addEventListener(
+				'load',
+				(e) => {
+					if (e.target.tagName === 'IMG') Reveal.layout();
+				},
+				true,
+			);
+
+			Reveal.initialize({
+				hash: true,
+				width: 1280,
+				height: 720,
+				margin: 0.04,
+				transition: 'slide',
+				plugins: [RevealMarkdown, DiagramFragments, RevealHighlight, RevealNotes],
+			});
+
+			for (const Diagram of Object.values(DIAGRAMS)) Diagram?.bindReveal(Reveal);
+
+			// The diagram's own buttons (← ▶ → ↻, step dots, clicking a box) change its step
+			// directly. Move the deck's fragment position to match, so the keyboard carries
+			// on from the step the button left it on instead of jumping back.
+			document.addEventListener('stepchange', (e) => {
+				const el = e.target;
+				const slide = Reveal.getCurrentSlide();
+				if (!slide || !slide.contains(el)) return;
+				const shown = el.querySelectorAll('.fragment.visible').length;
+				if (e.detail.step === shown) return;
+				const { h, v } = Reveal.getIndices(slide);
+				Reveal.slide(h, v, e.detail.step - 1);
+			});
+		</script>
+	</body>
+</html>
